@@ -62,7 +62,7 @@ function crearApp(opciones = {}) {
     try {
       // Endpoints de sistema (siempre presentes)
       if (req.method === 'GET' && url === '/api/salud') {
-        return enviarJSON(res, 200, { estado: 'ok', version: pkg.version });
+        return enviarJSON(res, 200, { estado: 'ok', version: pkg.version, despliegue: process.env.DEPLOYMENT_ID || 'desarrollo' });
       }
       if (req.method === 'GET' && url === '/api/info') {
         return enviarJSON(res, 200, {
