@@ -47,3 +47,17 @@ jobs:
           test -f dist/package.json
           test -d dist/public
           test -d dist/src
+
+      - name: Comprobar despliegue local condicionado
+        run: npm run cd:local
+
+      - name: Detener instancia de comprobacion
+        if: always()
+        run: npm run cd:detener
+
+      - name: Publicar artefacto descargable
+        uses: actions/upload-artifact@v4
+        with:
+          name: ventafacil-cd-${{ github.sha }}
+          path: dist/
+          retention-days: 7
