@@ -1,0 +1,21 @@
+{
+  "basica": {
+    "modulos": [
+      "auth",
+      "productos",
+      "clientes",
+      "ventas"
+    ]
+  },
+  "premium": {
+    "modulos": [
+      "auth",
+      "productos",
+      "clientes",
+      "ventas",
+      "reportes",
+      "descuentos",
+      "exportacion"
+    ]
+  }
+}
