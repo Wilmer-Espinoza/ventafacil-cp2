@@ -8,7 +8,7 @@ const dist = path.join(raiz, 'dist');
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(dist, { recursive: true });
 
-for (const elemento of ['src', 'public', 'package.json', 'README.md']) {
+for (const elemento of ['src', 'public', 'config', 'package.json', 'README.md']) {
   const origen = path.join(raiz, elemento);
   if (fs.existsSync(origen)) {
     fs.cpSync(origen, path.join(dist, elemento), { recursive: true });

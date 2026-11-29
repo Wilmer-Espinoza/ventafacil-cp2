@@ -1,5 +1,6 @@
 // Punto de entrada: levanta el servidor HTTP.
 const http = require('node:http');
+const variantes = require('../config/variantes.json');
 const { crearApp } = require('./app');
 
 const HOST = process.env.HOST || '127.0.0.1';
@@ -8,10 +9,18 @@ if (!Number.isInteger(PUERTO) || PUERTO < 0 || PUERTO > 65535) {
   throw new Error('PORT debe ser un entero entre 0 y 65535');
 }
 
-// Por ahora se cargan todos los módulos (versión completa).
-// La selección de módulos por variante (feature flags / configuración)
-// se conecta aquí, pasando { modulos, nombreVariante } a crearApp().
-const app = crearApp();
+const nombreVariante = (process.env.VARIANTE || 'basica')
+  .trim()
+  .toLowerCase();
+
+if (!Object.hasOwn(variantes, nombreVariante)) {
+  throw new Error('VARIANTE debe ser basica o premium');
+}
+
+const app = crearApp({
+  modulos: variantes[nombreVariante].modulos,
+  nombreVariante
+});
 
 const servidor = http.createServer(app);
 
