@@ -8,6 +8,7 @@
     "dev": "node --watch src/server.js",
     "test": "node --test",
     "build": "node scripts/build.js",
+    "validar:variantes": "node scripts/validar-variantes.js",
     "cd:local": "node scripts/desplegar-local.js desplegar",
     "cd:variantes": "node scripts/desplegar-local.js variantes",
     "cd:instalar": "node scripts/desplegar-local.js instalar",
