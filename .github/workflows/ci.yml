@@ -47,12 +47,25 @@ jobs:
           test -f dist/package.json
           test -d dist/public
           test -d dist/src
+          test -f dist/config/variantes.json
 
-      - name: Comprobar despliegue local condicionado
-        run: npm run cd:local
+      - name: Desplegar ambas variantes con pruebas exitosas
+        run: npm run cd:variantes
 
-      - name: Detener instancia de comprobacion
+      - name: Verificar variantes desplegadas
+        run: |
+          node -e "async function verificar(){for(const [puerto,nombre] of [[3031,'basica'],[3032,'premium']]){const r=await fetch('http://127.0.0.1:'+puerto+'/api/info');const info=await r.json();if(r.status!==200||info.variante!==nombre)throw new Error('Variante incorrecta: '+nombre);console.log(nombre+': verificada en '+puerto)}}verificar().catch(e=>{console.error(e);process.exitCode=1})"
+
+      - name: Detener variante basica
         if: always()
+        env:
+          CD_VARIANTE: basica
+        run: npm run cd:detener
+
+      - name: Detener variante premium
+        if: always()
+        env:
+          CD_VARIANTE: premium
         run: npm run cd:detener
 
       - name: Publicar artefacto descargable
