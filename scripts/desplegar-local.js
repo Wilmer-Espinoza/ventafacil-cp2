@@ -143,12 +143,37 @@ async function desplegar() {
       const hook = path.resolve(raiz, git('rev-parse', '--git-path', 'hooks/post-commit'));
       if (fs.existsSync(hook) && !fs.readFileSync(hook, 'utf8').includes('# VentaFacil CD local')) throw new Error('Existe otro hook; no se sobrescribio');
       fs.mkdirSync(path.dirname(hook), { recursive: true });
-      fs.writeFileSync(hook, '#!/bin/sh\n# VentaFacil CD local\nif [ -f scripts/desplegar-local.js ]; then\n  node scripts/desplegar-local.js desplegar\nfi\n', { mode: 0o755 });
+      fs.writeFileSync(hook, '#!/bin/sh\n# VentaFacil CD local\nif [ -f scripts/desplegar-local.js ]; then\n  node scripts/desplegar-local.js variantes\nfi\n', { mode: 0o755 });
       console.log('CD local instalado para los siguientes commits'); break;
     }
     case 'estado': { const info = estado(); if (!info) throw new Error('No existe una release activa'); await comprobar(info); console.log(JSON.stringify(info, null, 2)); break; }
     case 'detener': { const info = estado(); if (info) { await detener(info); fs.unlinkSync(estadoPath); } break; }
+    case 'variantes': {
+      for (const nombre of ['basica', 'premium']) {
+        console.log(`Desplegando variante ${nombre}...`);
+
+        const resultado = spawnSync(
+          process.execPath,
+          [__filename, 'desplegar'],
+          {
+            cwd: raiz,
+            stdio: 'inherit',
+            windowsHide: true,
+            env: {
+              ...process.env,
+              CD_VARIANTE: nombre,
+              CD_PORT: nombre === 'basica' ? '3031' : '3032'
+            }
+          }
+        );
+
+        if (resultado.error || resultado.status !== 0) {
+          throw new Error(`No se completo el despliegue de ${nombre}`);
+        }
+      }
+      break;
+    }
     case 'desplegar': await desplegar(); break;
-    default: throw new Error('Use instalar, desplegar, estado o detener');
+    default: throw new Error('Use instalar, desplegar, variantes, estado o detener');
   }
 })().catch(e => { console.error(`CD BLOQUEADO: ${e.message}`); process.exitCode = 1; });
