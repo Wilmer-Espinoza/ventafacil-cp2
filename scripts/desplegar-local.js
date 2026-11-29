@@ -1,10 +1,18 @@
-// CD para una instancia de pruebas local, independiente de las variantes.
+// CD para despliegues locales de variantes.
 const fs = require('node:fs');
 const path = require('node:path');
 const net = require('node:net');
 const { spawn, spawnSync } = require('node:child_process');
 const raiz = path.resolve(__dirname, '..');
-const carpeta = path.join(raiz, '.local-deploy', 'cd');
+const varianteCD = (process.env.CD_VARIANTE || '').trim().toLowerCase();
+
+if (varianteCD && !['basica', 'premium'].includes(varianteCD)) {
+  throw new Error('CD_VARIANTE debe ser basica o premium');
+}
+
+const carpeta = varianteCD
+  ? path.join(raiz, '.local-deploy', 'variantes', varianteCD)
+  : path.join(raiz, '.local-deploy', 'cd');
 const estadoPath = path.join(carpeta, 'estado.json');
 const lockPath = path.join(carpeta, 'despliegue.lock');
 fs.mkdirSync(carpeta, { recursive: true });
@@ -49,7 +57,14 @@ function iniciar(info) {
   const fd = fs.openSync(path.join(carpeta, `${info.id}.log`), 'a');
   try {
     const hijo = spawn(process.execPath, [info.servidor], { cwd: path.dirname(path.dirname(info.servidor)),
-      env: { ...process.env, HOST: '127.0.0.1', PORT: String(info.port), NODE_ENV: 'production', DEPLOYMENT_ID: info.id },
+      env: {
+        ...process.env,
+        HOST: '127.0.0.1',
+        PORT: String(info.port),
+        NODE_ENV: 'production',
+        VARIANTE: info.variante || 'basica',
+        DEPLOYMENT_ID: info.id
+      },
       detached: true, windowsHide: true, stdio: ['ignore', fd, fd] });
     hijo.unref();
     if (!hijo.pid) throw new Error('No se pudo iniciar el servidor');
@@ -80,7 +95,11 @@ async function desplegar() {
     if (dist !== path.join(raiz, 'dist')) throw new Error('Destino de construccion inesperado');
     tarea(['run', 'build']);
     const anterior = estado();
-    const port = Number(process.env.CD_PORT || 3010);
+    const puertoPredeterminado = varianteCD === 'basica'
+      ? 3031
+      : varianteCD === 'premium' ? 3032 : 3010;
+
+    const port = Number(process.env.CD_PORT || puertoPredeterminado);
     if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('CD_PORT invalido');
     if (!(await libre(port)) && !(anterior && anterior.port === port && propio(anterior))) throw new Error(`Puerto ${port} ocupado por otro proceso`);
     const id = new Date().toISOString().replace(/[:.]/g, '-') + '-' + intento.commit.slice(0, 7);
@@ -90,7 +109,14 @@ async function desplegar() {
     let nueva;
     try {
       if (anterior) await detener(anterior);
-      nueva = iniciar({ id, port, url: `http://127.0.0.1:${port}`, servidor: path.join(release, 'src/server.js'), commit: intento.commit });
+      nueva = iniciar({
+        id,
+        port,
+        variante: varianteCD || 'basica',
+        url: `http://127.0.0.1:${port}`,
+        servidor: path.join(release, 'src/server.js'),
+        commit: intento.commit
+      });
       await comprobar(nueva);
       fs.writeFileSync(estadoPath, JSON.stringify(nueva, null, 2));
       intento.resultado = 'exitoso';
